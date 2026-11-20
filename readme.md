@@ -60,7 +60,7 @@ The docs in here: https://github.com/NextGenSoftwareUK/OASIS/tree/master/OASIS%2
 2. You can edit the [oasisstar.json](https://github.com/NextGenSoftwareUK/OASIS/blob/master/OASIS%20Omniverse/OQUAKE/build/oasisstar.json) file in the build folder to configure it including the WEB4 OASIS API & WEB5 STAR API URIs. They currently point locally so your need to run the 
 [stat web4 and web5 apis](https://github.com/NextGenSoftwareUK/OASIS/blob/master/Scripts/start_web4_and_web5_apis.bat) script for windows or [this script](https://github.com/NextGenSoftwareUK/OASIS/blob/master/Scripts/start_web4_and_web5_apis.sh) for Linux/Mac in the Scripts folder in the root of the OASIS repro.
 
-3. You also need to create an avatar in [STAR](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/STAR-ODK-Runtime-v3.5.0) verify it.
+3. You also need to create an avatar in [STAR](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/STAR-ODK-Runtime-v4.2.0) verify it.
 
    Soon you will be able to create your avatar via the OPORTAL, you can then update your [oasisstar.json](https://github.com/NextGenSoftwareUK/OASIS/blob/master/OASIS%20Omniverse/OQUAKE/build/oasisstar.json) config file in your build folder to:
 
