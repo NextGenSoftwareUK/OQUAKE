@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "oasis_seat.h"
 #include "oasis_ranked.h"
+#include "oasis_relay.h"
 #include "oquake_version.h"
 #include "bgmusic.h"
 #include "oquake_ogengine_integration.h"
@@ -490,6 +491,7 @@ void SV_OasisEndRound(void)
 {
     if(oq_ranked.used && !oq_close_round(getenv("OASIS_RANKED_ROUNDS"),oq_now_ms()))
         Con_Printf("Ranked round pending: check private storage.\n");
+    for(int i=0;i<MAX_SCOREBOARD;i++) oq_relay_reset(i);
     memset(oq_scored,0,sizeof(oq_scored));
 }
 
@@ -585,6 +587,7 @@ void SV_DropClient (qboolean crash)
     if(host_client->oasis_seat.avatar[0] && oq_ranked.used &&
         !oq_close_round(getenv("OASIS_RANKED_ROUNDS"),oq_now_ms()))
         Con_Printf("Ranked round pending: check private storage.\n");
+    oq_relay_reset((int)(host_client-svs.clients));
     oq_seat_clear(getenv("OASIS_RANKED_ROUNDS"),&host_client->oasis_seat);
 	int		  saveSelf;
 	int		  i;
@@ -861,6 +864,7 @@ void Host_ServerFrame (void)
 	if (!sv.paused && (svs.maxclients > 1 || key_dest == key_game))
 		SV_Physics ();
 
+    oq_relay_frame();
 	// johnfitz -- devstats
 	if (cls.signon == SIGNONS)
 	{

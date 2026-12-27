@@ -351,6 +351,7 @@ void SV_TouchLinks (edict_t *ent)
 		if (ent->v.absmin[0] > touch->v.absmax[0] || ent->v.absmin[1] > touch->v.absmax[1] || ent->v.absmin[2] > touch->v.absmax[2] ||
 			ent->v.absmax[0] < touch->v.absmin[0] || ent->v.absmax[1] < touch->v.absmin[1] || ent->v.absmax[2] < touch->v.absmin[2])
 			continue;
+        if (SV_OasisRelayTouch(ent,touch)) continue;
 		old_self = pr_global_struct->self;
 		old_other = pr_global_struct->other;
 

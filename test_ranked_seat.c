@@ -18,7 +18,7 @@ int main(int argc,char **argv)
     if(getchar()!='y') return 2;
     assert(oq_seat_poll(root,&seat,302)==1);
     assert(!strcmp(seat.avatar,"7e01a97d-77b4-40d4-b7ee-ec4319107ad7"));
-    assert(!seat.code[0] && !oq_seat_issue(root,&seat,303));
+    assert(seat.progress==3 && !seat.code[0] && !oq_seat_issue(root,&seat,303));
     oq_seat_clear(root,&seat);
     assert(!seat.avatar[0]);
     return 0;

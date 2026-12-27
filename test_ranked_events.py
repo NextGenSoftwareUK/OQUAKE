@@ -27,6 +27,7 @@ static struct {int value;} teamplay,deathmatch,coop;
 static edict_t entities[MAX_EDICTS];
 #define EDICT_NUM(i) (&entities[i])
 #define PR_GetString(x) (x)
+#define oq_relay_reset(x) ((void)0)
 #define Con_Printf(x) fputs(x,stderr)
 """ + logic + r"""
 int main(void)

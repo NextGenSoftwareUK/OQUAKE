@@ -115,6 +115,7 @@ typedef struct
 
 #include "oasis_seat_types.h"
 void SV_OasisLink(void);
+int SV_OasisRelayTouch(edict_t *player,edict_t *trigger);
 void SV_OasisEndRound(void);
 void SV_OasisKilled(int target,int attacker);
 void SV_OasisSpawn(int offset);
