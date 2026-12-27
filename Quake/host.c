@@ -23,6 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 // host.c -- coordinates spawning and killing of local servers
 
 #include "quakedef.h"
+#include "oasis_seat.h"
 #include "oquake_version.h"
 #include "bgmusic.h"
 #include "oquake_ogengine_integration.h"
@@ -492,8 +493,42 @@ Called when the player is getting totally kicked off the host
 if (crash = true), don't bother sending signofs
 =====================
 */
+void SV_OasisLink(void)
+{
+    if(cls.state!=ca_dedicated || !host_client || !host_client->spawned || !host_client->netconnection) return;
+    oq_seat *seat=&host_client->oasis_seat;
+    long long now=(long long)time(NULL);
+    if(seat->avatar[0]) { SV_ClientPrintf("Our World linked for this connection.\n"); return; }
+    if(seat->code[0] && now-seat->issued_print<5) return;
+    if(!seat->code[0] && !oq_seat_issue(getenv("OASIS_RANKED_ROUNDS"),seat,now))
+    { SV_ClientPrintf("Our World linking unavailable.\n"); return; }
+    seat->issued_print=now;
+    SV_ClientPrintf("Our World > Sprints > Link Game\n%.5s-%.5s-%.5s-%.5s\nPrivate code. Never share it.\n",
+        seat->code,seat->code+5,seat->code+10,seat->code+15);
+}
+
+static void SV_OasisSeats(void)
+{
+    if(cls.state!=ca_dedicated) return;
+    const char *root=getenv("OASIS_RANKED_ROUNDS");
+    if(!root) return;
+    long long now=(long long)time(NULL);
+    for(int i=0;i<svs.maxclients;i++)
+    {
+        client_t *player=&svs.clients[i];
+        if(!player->active || !player->spawned || !player->oasis_seat.code[0]) continue;
+        int status=oq_seat_poll(root,&player->oasis_seat,now);
+        if(!status) continue;
+        client_t *previous=host_client;
+        host_client=player;
+        SV_ClientPrintf("%s",status>0?"Our World linked for this connection.\n":"Code expired. Type cmd owlink again.\n");
+        host_client=previous;
+    }
+}
+
 void SV_DropClient (qboolean crash)
 {
+    oq_seat_clear(getenv("OASIS_RANKED_ROUNDS"),&host_client->oasis_seat);
 	int		  saveSelf;
 	int		  i;
 	client_t *client;
@@ -761,6 +796,7 @@ void Host_ServerFrame (void)
 
 	// read client messages
 	SV_RunClients ();
+    SV_OasisSeats();
 
 	// move things around and think
 	// always pause in single player if in console or menus

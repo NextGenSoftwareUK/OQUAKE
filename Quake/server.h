@@ -112,9 +112,13 @@ typedef struct
 #define NUM_BASIC_SPAWN_PARMS 16
 #define NUM_TOTAL_SPAWN_PARMS 64
 
+#include "oasis_seat_types.h"
+void SV_OasisLink(void);
+
 typedef struct client_s
 {
 	qboolean active;   // false = client is free
+	oq_seat oasis_seat; /* private to this connection, never networked */
 	qboolean spawned;  // false = don't send datagrams (set when client acked the first entities)
 	qboolean dropasap; // has been told to go to another level
 	enum
