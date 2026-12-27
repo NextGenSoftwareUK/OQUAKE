@@ -36,7 +36,7 @@ static void confirm(int progress)
     assert(!oq_relays[0].worker && svs.clients[0].oasis_seat.progress==progress);
     clock_ms+=1000;
 }
-int main(void)
+int main(int argc,char **argv)
 {
     SDL_SetMainReady();
     assert(SDL_Init(0)==0);
@@ -53,6 +53,18 @@ int main(void)
     socket->v.targetname="ow_relay_socket";
     gate->v.targetname="ow_relay_exit";
     cell->v.solid=SOLID_TRIGGER;
+    if(argc==2) {
+        FILE *input=fopen(argv[1],"rb");
+        assert(input);
+        for(int n=2;n<=4;n++) {
+            assert(fread(entities[n].v.absmin,sizeof(float),3,input)==3);
+            assert(fread(entities[n].v.absmax,sizeof(float),3,input)==3);
+        }
+        assert(fgetc(input)==EOF);
+        fclose(input);
+        player->v.origin[0]=64;
+        player->v.origin[2]=32;
+    }
     assert(SV_OasisRelayTouch(player,gate));
     assert(!oq_relays[0].worker);
     strcpy(p->oasis_seat.avatar,"3ccf9111-ea21-49d8-9113-e0ebbec84a1c");
@@ -61,10 +73,10 @@ int main(void)
     assert(SV_OasisRelayTouch(player,socket) && !oq_relays[0].worker);
     clock_ms+=4000;
     assert(SV_OasisRelayTouch(player,cell) && oq_relays[0].hold.active);
-    player->v.origin[0]=20;
+    player->v.origin[0]=220;
     oq_relay_frame();
     assert(!oq_relays[0].hold.active && !oq_relays[0].worker);
-    player->v.origin[0]=0;
+    player->v.origin[0]=argc==2?64:0;
     clock_ms+=3000;
     assert(SV_OasisRelayTouch(player,cell));
     sv.paused=1;
@@ -84,6 +96,13 @@ int main(void)
     assert(SV_OasisRelayTouch(player,gate));
     assert(SV_OasisRelayTouch(player,gate));
     confirm(4);
+    assert(!SV_OasisRelayTouch(player,gate));
+    svs.maxclients=2;
+    assert(SV_OasisRelayTouch(player,gate));
+    svs.maxclients=1;
+    sv.state=0;
+    assert(SV_OasisRelayTouch(player,gate));
+    sv.state=ss_active;
     assert(!SV_OasisRelayTouch(player,gate));
     oq_relay_reset(0);
     SDL_Quit();

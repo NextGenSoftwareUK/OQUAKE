@@ -96,6 +96,17 @@ static int oq_relay_map(void)
     return map && *map && !strcmp(map,sv.name);
 }
 
+static const char *oq_relay_goal(int progress)
+{
+    switch(progress) {
+    case 1: return "Stand on the central platform.\nUse the low walls for cover.";
+    case 2: return "Fit the cell into the glowing socket\non the wall beside the arch.";
+    case 3: return "Power restored! Walk through the arch.";
+    case 4: return "Signal saved. Walk through the arch.";
+    default: return "Gold door unconfirmed.\nCheck your phone and reconnect.";
+    }
+}
+
 /* Suppress the ordinary trigger until an exact saved receipt authorizes exit. */
 int SV_OasisRelayTouch(edict_t *player,edict_t *trigger)
 {
@@ -112,7 +123,7 @@ int SV_OasisRelayTouch(edict_t *player,edict_t *trigger)
     int64_t now=oq_now_ms();
     if(r->worker || r->hold.active || now<r->hint) return 1;
     if(!seat->progress) {
-        oq_relay_notice(slot,seat->avatar[0]?"Open the gold door, then reconnect.":"Use cmd owlink to link Our World.");
+        oq_relay_notice(slot,seat->avatar[0]?oq_relay_goal(0):"Use cmd owlink to link Our World.");
         r->hint=now+3000;
         return 1;
     }
@@ -126,8 +137,7 @@ int SV_OasisRelayTouch(edict_t *player,edict_t *trigger)
             r->shown=-1;
         }
     } else {
-        oq_relay_notice(slot,seat->progress==1?"Find the power cell.":seat->progress==2?
-            "Fit the cell into the socket.":"Enter the portal.");
+        oq_relay_notice(slot,oq_relay_goal(seat->progress));
         r->hint=now+2000;
     }
     return 1;
@@ -147,8 +157,7 @@ static void oq_relay_frame(void)
             if(!saved) continue;
             if(saved==1 && !strcmp(seat->avatar,r->job.avatar) && seat->progress==(int)r->job.step) {
                 seat->progress++;
-                oq_relay_notice(i,seat->progress==2?"Cell ready! Find the socket.":seat->progress==3?
-                    "Power restored! Enter the portal.":"Signal saved. Portal open!");
+                oq_relay_notice(i,oq_relay_goal(seat->progress));
             } else oq_relay_notice(i,"Check your phone. Reconnect to resume.");
             oq_relay_reset(i);
             r->hint=oq_now_ms()+(saved==1?750:10000);

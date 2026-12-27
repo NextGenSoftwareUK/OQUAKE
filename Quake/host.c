@@ -570,6 +570,8 @@ static void SV_OasisSeats(void)
         client_t *previous=host_client;
         host_client=player;
         SV_ClientPrintf("%s",status>0?"Our World linked for this connection.\n":"Code expired. Type cmd owlink again.\n");
+        if(status>0 && oq_relay_map())
+            oq_relay_notice(i,oq_relay_goal(player->oasis_seat.progress));
         host_client=previous;
     }
 }
