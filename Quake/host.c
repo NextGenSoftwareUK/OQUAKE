@@ -24,6 +24,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "oasis_seat.h"
+#include "oasis_ranked.h"
 #include "oquake_version.h"
 #include "bgmusic.h"
 #include "oquake_ogengine_integration.h"
@@ -485,14 +486,59 @@ void Host_ClientCommands (const char *fmt, ...)
 	MSG_WriteString (&host_client->message, string);
 }
 
-/*
-=====================
-SV_DropClient
+void SV_OasisEndRound(void)
+{
+    if(oq_ranked.used && !oq_close_round(getenv("OASIS_RANKED_ROUNDS"),oq_now_ms()))
+        Con_Printf("Ranked round pending: check private storage.\n");
+    memset(oq_scored,0,sizeof(oq_scored));
+}
 
-Called when the player is getting totally kicked off the host
-if (crash = true), don't bother sending signofs
-=====================
-*/
+static int SV_OasisIndex(int offset)
+{
+    if(qcvm!=&sv.qcvm || qcvm->edict_size<=0 || offset<=0 || offset%qcvm->edict_size) return -1;
+    int index=offset/qcvm->edict_size;
+    return index<qcvm->num_edicts && index<MAX_EDICTS ? index : -1;
+}
+
+void SV_OasisSpawn(int offset)
+{
+    int index=SV_OasisIndex(offset);
+    if(index>0) oq_scored[index]=0;
+}
+
+void SV_OasisKilled(int target,int attacker)
+{
+    if(cls.state!=ca_dedicated || !sv.active || sv.loadgame || sv.paused || sv.state!=ss_active) return;
+    int v=SV_OasisIndex(target),k=SV_OasisIndex(attacker);
+    if(v<1 || oq_scored[v]) return;
+    edict_t *victim=EDICT_NUM(v);
+    if(victim->free || victim->v.health>0 || victim->v.deadflag!=DEAD_NO) return;
+    oq_scored[v]=1;
+    if(k<1 || k>svs.maxclients || k==v || svs.maxclients>MAX_SCOREBOARD) return;
+    const char *monster=NULL;
+    if(v>svs.maxclients) {
+        if(!((int)victim->v.flags&FL_MONSTER)) return;
+        monster=PR_GetString(victim->v.classname);
+        if(!monster || !*monster) return;
+    } else if(coop.value || !deathmatch.value) return;
+    const char *players[MAX_SCOREBOARD]={0};
+    int teams[MAX_SCOREBOARD]={0};
+    for(int i=0;i<svs.maxclients;i++) {
+        client_t *p=&svs.clients[i];
+        if(!p->active || !p->spawned || !p->netconnection || !p->oasis_seat.avatar[0] ||
+            p->edict!=EDICT_NUM(i+1) || p->edict->free) continue;
+        players[i]=p->oasis_seat.avatar;
+        if(teamplay.value) {
+            if(!(p->edict->v.team>=1 && p->edict->v.team<=16)) return;
+            teams[i]=(int)p->edict->v.team;
+        }
+    }
+    if(!players[k-1] || (!monster && !players[v-1])) return;
+    int64_t now=oq_now_ms();
+    if(oq_roster(getenv("OASIS_RANKED_ROUNDS"),now,svs.maxclients,players,teams))
+        oq_record_death(oq_ranked.map[k-1],monster?-1:oq_ranked.map[v-1],monster,now);
+}
+
 void SV_OasisLink(void)
 {
     if(cls.state!=ca_dedicated || !host_client || !host_client->spawned || !host_client->netconnection) return;
@@ -526,8 +572,19 @@ static void SV_OasisSeats(void)
     }
 }
 
+/*
+=====================
+SV_DropClient
+
+Called when the player is getting totally kicked off the host
+if (crash = true), don't bother sending signofs
+=====================
+*/
 void SV_DropClient (qboolean crash)
 {
+    if(host_client->oasis_seat.avatar[0] && oq_ranked.used &&
+        !oq_close_round(getenv("OASIS_RANKED_ROUNDS"),oq_now_ms()))
+        Con_Printf("Ranked round pending: check private storage.\n");
     oq_seat_clear(getenv("OASIS_RANKED_ROUNDS"),&host_client->oasis_seat);
 	int		  saveSelf;
 	int		  i;
@@ -609,6 +666,7 @@ void Host_ShutdownServer (qboolean crash)
 	if (!sv.active)
 		return;
 
+    SV_OasisEndRound();
 	sv.active = false;
 
 	// stop all client sounds immediately

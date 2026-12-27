@@ -69,6 +69,7 @@ edict_t *ED_Alloc (void)
 		assert (e->free);
 		memset (&e->v, 0, qcvm->progs->entityfields * 4);
 		e->free = false;
+        if(qcvm==&sv.qcvm && sv.oasis_killed) SV_OasisSpawn(EDICT_TO_PROG(e));
 
 		// pop HEAD
 		qcvm->free_list.head_index = (qcvm->free_list.head_index + 1) % MAX_EDICTS;

@@ -232,7 +232,15 @@ static int PR_EnterFunction (dfunction_t *f)
 {
 	int i, j, c, o;
 
-	qcvm->stack[qcvm->depth].s = qcvm->xstatement;
+	if(qcvm==&sv.qcvm && sv.oasis_killed && sv.active)
+    {
+        if(f==sv.oasis_killed && f->numparms==2 && qcvm->argc==2)
+            SV_OasisKilled(G_INT(OFS_PARM0),G_INT(OFS_PARM1));
+        else if(f-qcvm->functions==pr_global_struct->PutClientInServer)
+            SV_OasisSpawn(pr_global_struct->self);
+    }
+
+    qcvm->stack[qcvm->depth].s = qcvm->xstatement;
 	qcvm->stack[qcvm->depth].f = qcvm->xfunction;
 	qcvm->depth++;
 	if (qcvm->depth >= MAX_STACK_DEPTH)

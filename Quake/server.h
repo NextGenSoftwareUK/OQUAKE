@@ -56,6 +56,7 @@ typedef struct
 	double lastchecktime;
 
 	qcvm_t qcvm; // Spike: entire qcvm state
+    dfunction_t *oasis_killed;
 
 	char			 name[64];					 // map name
 	char			 modelname[64];				 // maps/<name>.bsp, for model_precache[0]
@@ -114,6 +115,9 @@ typedef struct
 
 #include "oasis_seat_types.h"
 void SV_OasisLink(void);
+void SV_OasisEndRound(void);
+void SV_OasisKilled(int target,int attacker);
+void SV_OasisSpawn(int offset);
 
 typedef struct client_s
 {
