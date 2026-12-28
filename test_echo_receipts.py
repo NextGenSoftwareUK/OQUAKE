@@ -1,12 +1,20 @@
 """Run with python test_echo_receipts.py cc, or pass zig cc on Windows."""
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
 
 source = (Path(__file__).parent / "Quake/oquake_ogengine_integration.c").read_text(encoding="utf8")
 state = source[source.index("/* The sync pump runs on the game thread."):source.index("} oq_door;")+10]
-logic = source[source.index("static void OQ_OnUseItemDone("):source.index("\n}", source.index("int OQuake_STAR_CheckDoorAccess("))+2]
+def definition(signature):
+    match = re.search(r"^" + re.escape(signature) + r"\s*\(", source, re.MULTILINE)
+    if not match:
+        raise ValueError(f"Missing function {signature}")
+    return match.start()
+
+
+logic = source[definition("static void OQ_OnUseItemDone"):source.index("\n}", definition("int OQuake_STAR_CheckDoorAccess"))+2]
 fixture = r"""
 #include <assert.h>
 #include <stdio.h>

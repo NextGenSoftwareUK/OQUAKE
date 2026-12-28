@@ -55,8 +55,8 @@ typedef struct
 	int	   lastcheck; // used by PF_checkclient
 	double lastchecktime;
 
-	qcvm_t qcvm; // Spike: entire qcvm state
-    dfunction_t *oasis_killed;
+	qcvm_t		 qcvm; // Spike: entire qcvm state
+	dfunction_t *oasis_killed;
 
 	char			 name[64];					 // map name
 	char			 modelname[64];				 // maps/<name>.bsp, for model_precache[0]
@@ -114,18 +114,18 @@ typedef struct
 #define NUM_TOTAL_SPAWN_PARMS 64
 
 #include "oasis_seat_types.h"
-void SV_OasisLink(void);
-int SV_OasisRelayTouch(edict_t *player,edict_t *trigger);
-void SV_OasisEndRound(void);
-void SV_OasisKilled(int target,int attacker);
-void SV_OasisSpawn(int offset);
+void SV_OasisLink (void);
+int	 SV_OasisRelayTouch (edict_t *player, edict_t *trigger);
+void SV_OasisEndRound (void);
+void SV_OasisKilled (int target, int attacker);
+void SV_OasisSpawn (int offset);
 
 typedef struct client_s
 {
-	qboolean active;   // false = client is free
-	oq_seat oasis_seat; /* private to this connection, never networked */
-	qboolean spawned;  // false = don't send datagrams (set when client acked the first entities)
-	qboolean dropasap; // has been told to go to another level
+	qboolean active;	 // false = client is free
+	oq_seat	 oasis_seat; /* private to this connection, never networked */
+	qboolean spawned;	 // false = don't send datagrams (set when client acked the first entities)
+	qboolean dropasap;	 // has been told to go to another level
 	enum
 	{
 		PRESPAWN_DONE,

@@ -487,107 +487,139 @@ void Host_ClientCommands (const char *fmt, ...)
 	MSG_WriteString (&host_client->message, string);
 }
 
-void SV_OasisEndRound(void)
+void SV_OasisEndRound (void)
 {
-    if(oq_ranked.used && !oq_close_round(getenv("OASIS_RANKED_ROUNDS"),oq_now_ms()))
-        Con_Printf("Ranked round pending: check private storage.\n");
-    for(int i=0;i<MAX_SCOREBOARD;i++) oq_relay_reset(i);
-    memset(oq_scored,0,sizeof(oq_scored));
+	if (oq_ranked.used && !oq_close_round (getenv ("OASIS_RANKED_ROUNDS"), oq_now_ms ()))
+		Con_Printf ("Ranked round pending: check private storage.\n");
+	for (int i = 0; i < MAX_SCOREBOARD; i++)
+		oq_relay_reset (i);
+	memset (oq_scored, 0, sizeof (oq_scored));
 }
 
-static int SV_OasisIndex(int offset)
+static int SV_OasisIndex (int offset)
 {
-    if(qcvm!=&sv.qcvm || qcvm->edict_size<=0 || offset<=0 || offset%qcvm->edict_size) return -1;
-    int index=offset/qcvm->edict_size;
-    return index<qcvm->num_edicts && index<MAX_EDICTS ? index : -1;
+	if (qcvm != &sv.qcvm || qcvm->edict_size <= 0 || offset <= 0 || offset % qcvm->edict_size)
+		return -1;
+	int index = offset / qcvm->edict_size;
+	return index < qcvm->num_edicts && index < MAX_EDICTS ? index : -1;
 }
 
-void SV_OasisSpawn(int offset)
+void SV_OasisSpawn (int offset)
 {
-    int index=SV_OasisIndex(offset);
-    if(index>0) oq_scored[index]=0;
+	int index = SV_OasisIndex (offset);
+	if (index > 0)
+		oq_scored[index] = 0;
 }
 
-void SV_OasisKilled(int target,int attacker)
+void SV_OasisKilled (int target, int attacker)
 {
-    if(cls.state!=ca_dedicated || !sv.active || sv.loadgame || sv.paused || sv.state!=ss_active) return;
-    int v=SV_OasisIndex(target),k=SV_OasisIndex(attacker);
-    if(v<1 || oq_scored[v]) return;
-    edict_t *victim=EDICT_NUM(v);
-    if(victim->free || victim->v.health>0 || victim->v.deadflag!=DEAD_NO) return;
-    oq_scored[v]=1;
-    if(k<1 || k>svs.maxclients || k==v || svs.maxclients>MAX_SCOREBOARD) return;
-    const char *monster=NULL;
-    if(v>svs.maxclients) {
-        if(!((int)victim->v.flags&FL_MONSTER)) return;
-        monster=PR_GetString(victim->v.classname);
-        if(!monster || !*monster) return;
-    } else if(coop.value || !deathmatch.value) return;
-    const char *players[MAX_SCOREBOARD]={0};
-    int teams[MAX_SCOREBOARD]={0};
-    for(int i=0;i<svs.maxclients;i++) {
-        client_t *p=&svs.clients[i];
-        if(!p->active || !p->spawned || !p->netconnection || !p->oasis_seat.avatar[0] ||
-            p->edict!=EDICT_NUM(i+1) || p->edict->free) continue;
-        players[i]=p->oasis_seat.avatar;
-        if(teamplay.value) {
-            if(!(p->edict->v.team>=1 && p->edict->v.team<=16)) return;
-            teams[i]=(int)p->edict->v.team;
-        }
-    }
-    if(!players[k-1] || (!monster && !players[v-1])) return;
-    int64_t now=oq_now_ms();
-    if(oq_roster(getenv("OASIS_RANKED_ROUNDS"),now,svs.maxclients,players,teams))
-        oq_record_death(oq_ranked.map[k-1],monster?-1:oq_ranked.map[v-1],monster,now);
+	if (cls.state != ca_dedicated || !sv.active || sv.loadgame || sv.paused || sv.state != ss_active)
+		return;
+	int v = SV_OasisIndex (target), k = SV_OasisIndex (attacker);
+	if (v < 1 || oq_scored[v])
+		return;
+	edict_t *victim = EDICT_NUM (v);
+	if (victim->free || victim->v.health > 0 || victim->v.deadflag != DEAD_NO)
+		return;
+	oq_scored[v] = 1;
+	if (k < 1 || k > svs.maxclients || k == v || svs.maxclients > MAX_SCOREBOARD)
+		return;
+	const char *monster = NULL;
+	if (v > svs.maxclients)
+	{
+		if (!((int)victim->v.flags & FL_MONSTER))
+			return;
+		monster = PR_GetString (victim->v.classname);
+		if (!monster || !*monster)
+			return;
+	}
+	else if (coop.value || !deathmatch.value)
+		return;
+	const char *players[MAX_SCOREBOARD] = {0};
+	int			teams[MAX_SCOREBOARD] = {0};
+	for (int i = 0; i < svs.maxclients; i++)
+	{
+		client_t *p = &svs.clients[i];
+		if (!p->active || !p->spawned || !p->netconnection || !p->oasis_seat.avatar[0] || p->edict != EDICT_NUM (i + 1) || p->edict->free)
+			continue;
+		players[i] = p->oasis_seat.avatar;
+		if (teamplay.value)
+		{
+			if (!(p->edict->v.team >= 1 && p->edict->v.team <= 16))
+				return;
+			teams[i] = (int)p->edict->v.team;
+		}
+	}
+	if (!players[k - 1] || (!monster && !players[v - 1]))
+		return;
+	int64_t now = oq_now_ms ();
+	if (oq_roster (getenv ("OASIS_RANKED_ROUNDS"), now, svs.maxclients, players, teams))
+		oq_record_death (oq_ranked.map[k - 1], monster ? -1 : oq_ranked.map[v - 1], monster, now);
 }
 
-void SV_OasisLink(void)
+void SV_OasisLink (void)
 {
-    if(cls.state!=ca_dedicated || !host_client || !host_client->spawned || !host_client->netconnection) return;
-    oq_seat *seat=&host_client->oasis_seat;
-    long long now=(long long)time(NULL);
-    if(seat->avatar[0]) { SV_ClientPrintf("Our World linked for this connection.\n"); return; }
-    if(seat->code[0] && now-seat->issued_print<5) return;
-    if(!seat->code[0] && !oq_seat_issue(getenv("OASIS_RANKED_ROUNDS"),seat,now))
-    { SV_ClientPrintf("Our World linking unavailable.\n"); return; }
-    seat->issued_print=now;
-    SV_ClientPrintf("Our World > Sprints > Link Game\n%.5s-%.5s-%.5s-%.5s\nPrivate code. Never share it.\n",
-        seat->code,seat->code+5,seat->code+10,seat->code+15);
+	if (cls.state != ca_dedicated || !host_client || !host_client->spawned || !host_client->netconnection)
+		return;
+	oq_seat	 *seat = &host_client->oasis_seat;
+	long long now = (long long)time (NULL);
+	if (seat->avatar[0])
+	{
+		SV_ClientPrintf ("Our World linked for this connection.\n");
+		return;
+	}
+	if (seat->code[0] && now - seat->issued_print < 5)
+		return;
+	if (!seat->code[0] && !oq_seat_issue (getenv ("OASIS_RANKED_ROUNDS"), seat, now))
+	{
+		SV_ClientPrintf ("Our World linking unavailable.\n");
+		return;
+	}
+	seat->issued_print = now;
+	SV_ClientPrintf (
+		"Our World > Sprints > Link Game\n%.5s-%.5s-%.5s-%.5s\nPrivate code. Never share it.\n", seat->code, seat->code + 5, seat->code + 10, seat->code + 15);
 }
 
-static int SV_OasisResult(int slot,const char *avatar,const char *message)
+static int SV_OasisResult (int slot, const char *avatar, const char *message)
 {
-    if(slot<0 || slot>=svs.maxclients) return 1;
-    client_t *p=&svs.clients[slot];
-    if(!p->active || !p->netconnection || strcmp(p->oasis_seat.avatar,avatar)) return 1;
-    if(!p->spawned) return 0; /* Still loading the next map. */
-    client_t *previous=host_client;
-    host_client=p;
-    SV_ClientPrintf("%s\n",message);
-    host_client=previous;
-    return 1;
+	if (slot < 0 || slot >= svs.maxclients)
+		return 1;
+	client_t *p = &svs.clients[slot];
+	if (!p->active || !p->netconnection || strcmp (p->oasis_seat.avatar, avatar))
+		return 1;
+	if (!p->spawned)
+		return 0; /* Still loading the next map. */
+	client_t *previous = host_client;
+	host_client = p;
+	SV_ClientPrintf ("%s\n", message);
+	host_client = previous;
+	return 1;
 }
 
-static void SV_OasisSeats(void)
+static void SV_OasisSeats (void)
 {
-    if(cls.state!=ca_dedicated) return;
-    const char *root=getenv("OASIS_RANKED_ROUNDS");
-    if(!root) return;
-    oq_poll_results(root,oq_now_ms(),SV_OasisResult);
-    long long now=(long long)time(NULL);
-    for(int i=0;i<svs.maxclients;i++)
-    {
-        client_t *player=&svs.clients[i];
-        if(!player->active || !player->spawned || !player->oasis_seat.code[0]) continue;
-        int status=oq_seat_poll(root,&player->oasis_seat,now);
-        if(!status) continue;
-        client_t *previous=host_client;
-        host_client=player;
-        SV_ClientPrintf("%s",status>0?"Our World linked for this connection.\n":"Code expired. Type cmd owlink again.\n");
-        if(status>0 && oq_relay_map())
-            oq_relay_notice(i,oq_relay_goal(player->oasis_seat.progress));
-        host_client=previous;
-    }
+	if (cls.state != ca_dedicated)
+		return;
+	const char *root = getenv ("OASIS_RANKED_ROUNDS");
+	if (!root)
+		return;
+	oq_poll_results (root, oq_now_ms (), SV_OasisResult);
+	long long now = (long long)time (NULL);
+	for (int i = 0; i < svs.maxclients; i++)
+	{
+		client_t *player = &svs.clients[i];
+		if (!player->active || !player->spawned || !player->oasis_seat.code[0])
+			continue;
+		int status = oq_seat_poll (root, &player->oasis_seat, now);
+		if (!status)
+			continue;
+		client_t *previous = host_client;
+		host_client = player;
+		SV_ClientPrintf ("%s", status > 0 ? "Our World linked for this connection.\n" : "Code expired. Type cmd owlink again.\n");
+		if (status > 0 && oq_relay_map ())
+			oq_relay_notice (i, oq_relay_goal (player->oasis_seat.progress));
+		host_client = previous;
+	}
 }
 
 /*
@@ -600,12 +632,11 @@ if (crash = true), don't bother sending signofs
 */
 void SV_DropClient (qboolean crash)
 {
-    if(host_client->oasis_seat.avatar[0] && oq_ranked.used &&
-        !oq_close_round(getenv("OASIS_RANKED_ROUNDS"),oq_now_ms()))
-        Con_Printf("Ranked round pending: check private storage.\n");
-    oq_forget_slot((int)(host_client-svs.clients));
-    oq_relay_reset((int)(host_client-svs.clients));
-    oq_seat_clear(getenv("OASIS_RANKED_ROUNDS"),&host_client->oasis_seat);
+	if (host_client->oasis_seat.avatar[0] && oq_ranked.used && !oq_close_round (getenv ("OASIS_RANKED_ROUNDS"), oq_now_ms ()))
+		Con_Printf ("Ranked round pending: check private storage.\n");
+	oq_forget_slot ((int)(host_client - svs.clients));
+	oq_relay_reset ((int)(host_client - svs.clients));
+	oq_seat_clear (getenv ("OASIS_RANKED_ROUNDS"), &host_client->oasis_seat);
 	int		  saveSelf;
 	int		  i;
 	client_t *client;
@@ -686,7 +717,7 @@ void Host_ShutdownServer (qboolean crash)
 	if (!sv.active)
 		return;
 
-    SV_OasisEndRound();
+	SV_OasisEndRound ();
 	sv.active = false;
 
 	// stop all client sounds immediately
@@ -874,14 +905,14 @@ void Host_ServerFrame (void)
 
 	// read client messages
 	SV_RunClients ();
-    SV_OasisSeats();
+	SV_OasisSeats ();
 
 	// move things around and think
 	// always pause in single player if in console or menus
 	if (!sv.paused && (svs.maxclients > 1 || key_dest == key_game))
 		SV_Physics ();
 
-    oq_relay_frame();
+	oq_relay_frame ();
 	// johnfitz -- devstats
 	if (cls.signon == SIGNONS)
 	{

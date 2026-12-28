@@ -400,7 +400,7 @@ static void *use_item_thread_proc (void *param)
 	/* Queue completion cannot confirm this particular spend. */
 	// ogengine_queue_use_item(item_name, context);
 	// used = (ogengine_flush_use_item_jobs() == OGENGINE_SUCCESS);
-	used = ogengine_use_item(item_name, context[0] ? context : "unknown");
+	used = ogengine_use_item (item_name, context[0] ? context : "unknown");
 	if (!used)
 		err = ogengine_get_last_error ();
 #ifdef _WIN32
@@ -444,24 +444,26 @@ void ogengine_sync_use_item_start (const char *item_name, const char *context, o
 	str_copy (g_use_context_buf, context ? context : "", sizeof (g_use_context_buf));
 	g_use_in_progress = 1;
 #ifdef _WIN32
-    HANDLE worker = CreateThread(NULL, 0, use_item_thread_proc, NULL, 0, NULL);
-    if (worker) CloseHandle(worker);
-    else
+	HANDLE worker = CreateThread (NULL, 0, use_item_thread_proc, NULL, 0, NULL);
+	if (worker)
+		CloseHandle (worker);
+	else
 #else
-    pthread_t worker;
-    if (pthread_create(&worker, NULL, use_item_thread_proc, NULL) == 0) pthread_detach(worker);
-    else
+	pthread_t worker;
+	if (pthread_create (&worker, NULL, use_item_thread_proc, NULL) == 0)
+		pthread_detach (worker);
+	else
 #endif
-    {
-        g_use_in_progress = 0;
-        g_use_has_result = 1;
-        g_use_success = 0;
-        str_copy(g_use_error_msg, "Could not start item check.", sizeof(g_use_error_msg));
-    }
+	{
+		g_use_in_progress = 0;
+		g_use_has_result = 1;
+		g_use_success = 0;
+		str_copy (g_use_error_msg, "Could not start item check.", sizeof (g_use_error_msg));
+	}
 #ifdef _WIN32
-    LeaveCriticalSection(&g_use_lock);
+	LeaveCriticalSection (&g_use_lock);
 #else
-    pthread_mutex_unlock(&g_use_lock);
+	pthread_mutex_unlock (&g_use_lock);
 #endif
 }
 

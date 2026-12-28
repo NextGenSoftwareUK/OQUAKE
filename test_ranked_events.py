@@ -1,14 +1,22 @@
 """Pass the built RoundInterop DLL followed by cc (or zig cc on Windows)."""
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
 
 q = Path(__file__).resolve().parent / "Quake"
 host = (q / "host.c").read_text()
-logic = host[host.index("void SV_OasisEndRound(void)"):host.index("void SV_OasisLink(void)")]
-notice = host[host.index("static int SV_OasisResult("):host.index("static void SV_OasisSeats(void)")]
+def definition(signature):
+    match = re.search(r"^" + re.escape(signature) + r"\s*\(", host, re.MULTILINE)
+    if not match:
+        raise ValueError(f"Missing function {signature}")
+    return match.start()
+
+
+logic = host[definition("void SV_OasisEndRound"):definition("void SV_OasisLink")]
+notice = host[definition("static int SV_OasisResult"):definition("static void SV_OasisSeats")]
 fixture = r"""
 #include <assert.h>
 #define MAX_SCOREBOARD 16

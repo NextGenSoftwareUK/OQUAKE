@@ -3126,7 +3126,7 @@ void SV_SpawnServer (const char *server)
 	Con_DPrintf ("SpawnServer: %s\n", server);
 	svs.changelevel_issued = false; // now safe to issue another
 
-	SV_OasisEndRound();
+	SV_OasisEndRound ();
 	PR_SwitchQCVM (NULL);
 
 	//
@@ -3174,9 +3174,8 @@ void SV_SpawnServer (const char *server)
 	PR_SwitchQCVM (vm);
 	// load progs to get entity field count
 	PR_LoadProgs ("progs.dat", true, PROGHEADER_CRC, pr_ssqcbuiltins, pr_ssqcnumbuiltins);
-    const char *ranked=getenv("OASIS_RANKED_OQUAKE");
-    sv.oasis_killed=cls.state==ca_dedicated && ranked && !strcmp(ranked,"1") &&
-        getenv("OASIS_RANKED_ROUNDS") ? ED_FindFunction("Killed") : NULL;
+	const char *ranked = getenv ("OASIS_RANKED_OQUAKE");
+	sv.oasis_killed = cls.state == ca_dedicated && ranked && !strcmp (ranked, "1") && getenv ("OASIS_RANKED_ROUNDS") ? ED_FindFunction ("Killed") : NULL;
 
 	// allocate server memory
 	/* Host_ClearMemory() called above already cleared the whole sv structure */
