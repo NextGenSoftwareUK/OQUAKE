@@ -75,6 +75,7 @@ static void OQ_DrawStrScale (cb_context_t *cbx, float x, float y, float scale, c
 {
 	Draw_StringScaled (cbx, x, y, scale, s, rgba);
 }
+#include "oasis_cup_panel.h"
 static void OQ_DrawStrCol (cb_context_t *cbx, float x, float y, const char *s, byte r, byte g, byte b)
 {
 	byte rgba[4];
@@ -6988,17 +6989,8 @@ void OQuake_STAR_DrawInventoryOverlay (cb_context_t *cbx)
                     action = 16 + adventure_period;
                 }
             }
-            int width = q_min(glwidth - 12, OQ_TEXT_W_CHARS(46));
-            int x = (glwidth - width) / 2, y = (glheight - OQ_PY(128)) / 2;
             oq_cup_hud(action, cup, sizeof(cup));
-            Draw_Fill(cbx, x, y, width, OQ_PY(128), 0, 0.90f);
-            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(12), "PHASE SHIFT DEVICE | star phone", 255, 212, 80);
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(34), cup[0] ? cup : "HUD hidden");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(110), "Up: Phone   Left/Right: Adventures");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(54), "Clan entry: star cup clan <name>");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(68), "You: S Shared  M Cycle monsters  O PvP");
-            OQ_DrawStr(cbx, x+8, y+OQ_PY(82), "Clan: T Shared  A Cycle monsters  D PvP");
-            OQ_DrawStrCol(cbx, x+8, y+OQ_PY(96), "C Cup  B League  K Solo  N Hide  P Back", 255, 212, 80);
+            OQ_DrawCupPanel(cbx, glwidth, glheight, cup);
             return;
         }
         if (toggle) return;
