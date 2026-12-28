@@ -35,7 +35,7 @@ static int notices[16];
 static char last[128];
 #define SV_ClientPrintf(fmt,text) (notices[host_client-svs.clients]++,strcpy(last,text))
 """ + logic + notice + r"""
-int main(void)
+int main(int argc,char **argv)
 {
     cls.state=ca_dedicated;
     sv.active=sv.state=deathmatch.value=1;
@@ -87,6 +87,21 @@ int main(void)
     assert(strstr(last,"submitted"));
     oq_poll_results(dir,now+2100,SV_OasisResult);
     assert(notices[1]==2);
+    if(argc==2 && !strcmp(argv[1],"--worker")) {
+        svs.clients[1].spawned=0;
+        puts("ready");
+        fflush(stdout);
+        assert(getchar()=='1');
+        oq_poll_results(dir,now+4200,SV_OasisResult);
+        assert(oq_results[0].outcome==1 && oq_results[1].outcome==1);
+        assert(notices[1]==2);
+        svs.clients[1].spawned=1;
+        oq_poll_results(dir,now+6300,SV_OasisResult);
+        oq_poll_results(dir,now+8400,SV_OasisResult);
+        assert(!notices[0] && notices[1]==4 && !notices[2]);
+        assert(strstr(last,"saved!") && host_client==&svs.clients[2]);
+        return 0;
+    }
     // Simulate worker receipts without moving the actual interop inputs.
     for(int i=0;i<2;i++) {
         char path[4096];
@@ -138,4 +153,17 @@ with tempfile.TemporaryDirectory() as folder:
     if sys.argv[1] == "--native-only":
         print("Native round and receipt checks passed")
         sys.exit(0)
-    subprocess.run(["dotnet", sys.argv[1], folder, "--quake"], check=True)
+    with tempfile.TemporaryDirectory() as spool:
+        with subprocess.Popen([str(exe), "--worker"], env=dict(os.environ, OASIS_RANKED_ROUNDS=spool),
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as server:
+            try:
+                if server.stdout.readline().strip() != "ready":
+                    raise RuntimeError("Ranked host failed to queue both rounds")
+                subprocess.run(["dotnet", sys.argv[1], spool, "--quake"], check=True, timeout=30)
+                server.communicate("1", timeout=10)
+                if server.returncode:
+                    raise RuntimeError("Ranked host failed to deliver worker receipts")
+            finally:
+                if server.poll() is None:
+                    server.kill()
+    print("Both WEB4 receipts reached the linked player after respawn.")
