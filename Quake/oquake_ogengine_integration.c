@@ -5296,6 +5296,7 @@ static void OQ_HubApplyPendingSpawn (void)
 static void OQ_HubBridgeFrame (void)
 {
 	extern client_state_t cl;
+	extern client_static_t cls;
 	extern server_t		  sv;
 	extern void			  Cbuf_AddText (const char *text);
 	ogengine_hub_frame_t  hub;
@@ -5306,6 +5307,11 @@ static void OQ_HubBridgeFrame (void)
 		return;
 
 	game_paused = sv.active && sv.paused;
+	if (!game_paused && sv.active && cls.signon == SIGNONS && !g_hub_pending_spawn)
+	{
+		edict_t *player = EDICT_NUM (1);
+		ogengine_hub_position ("OQuake", cl.mapname, player->v.origin[0], player->v.origin[1]);
+	}
 	if (!ogengine_hub_frame ("OQuake", cl.mapname, game_paused ? 1 : 0, &hub))
 		return;
 
