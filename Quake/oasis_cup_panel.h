@@ -5,7 +5,7 @@
 static void OQ_DrawCupPanel (cb_context_t *cbx, int w, int h, const char *status)
 {
 	static const char *controls[] = {
-		"Clan entry: star cup clan <name>", "You: S Shared  M Cycle monsters  O PvP", "Clan: T Shared  A Cycle monsters  D PvP",
+		"Enter Last Week  star cup clan <name>", "You: S Shared  M Cycle monsters  O PvP", "Clan: T Shared  A Cycle monsters  D PvP",
 		"C Cup  B League  K Solo  N Hide  P Back", "Up Phone  Down Leaders  Left/Right Trails"};
 	const byte gold[4] = {255, 212, 80, 255};
 	const byte aqua[4] = {100, 235, 255, 255};
