@@ -12,7 +12,7 @@ This generates original indexed textures, a WAD2, brush geometry and a lit BSP29
 
 ## Run
 
-Set OASIS_RIFT_MAP=ow_relay and OASIS_RANKED_ROUNDS to the absolute shared worker directory. Disable OASIS_RANKED_OQUAKE for this campaign instance. Launch with -dedicated 1 +deathmatch 0 +map ow_relay. Connect on a trusted private network. Type cmd owlink in the client console and enter the code under Sprints → Link Game on the phone.
+Set OASIS_RIFT_MAP=ow_relay and OASIS_RANKED_ROUNDS to the absolute shared worker directory. Disable OASIS_RANKED_OQUAKE for this campaign instance. Launch with -dedicated 1 +deathmatch 0 +map ow_relay. Connect on a trusted private network. Type cmd owlink in the client console and enter the code under The Story → Next Steps → Link Game on the phone. After linking, repeat cmd owlink to recall your current objective. During defence or saving, the command reports your current activity without restarting it. After the escape is confirmed (5/8), continue at the blue door in ODOOM Delta Labs.
 
 Stay on the platform for two minutes, using the walls for cover. Walk to the socket on the right as you face the arch from spawn. After confirmation walk through the arch. Reconnect and link again to recover a saved stage.
 

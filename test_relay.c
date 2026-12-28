@@ -43,7 +43,12 @@ int main(int argc,char **argv)
     cls.state=ca_dedicated;
     sv.state=ss_active;
     sv.active=svs.maxclients=1;
+    sv.name="ordinary";
+    assert(strstr(oq_link_route(),"Sprints"));
+    assert(!strstr(oq_link_reminder(0),"Chapter"));
     sv.name="ow_relay";
+    assert(strstr(oq_link_route(),"Next Steps"));
+    assert(!strstr(oq_link_reminder(1),"Chapter"));
     qcvm->num_edicts=5;
     client_t *p=&svs.clients[0];
     p->active=p->spawned=p->netconnection=1;
@@ -69,10 +74,13 @@ int main(int argc,char **argv)
     assert(!oq_relays[0].worker);
     strcpy(p->oasis_seat.avatar,"3ccf9111-ea21-49d8-9113-e0ebbec84a1c");
     p->oasis_seat.progress=1;
+    assert(strstr(oq_link_reminder(0),"2/8"));
     clock_ms+=4000;
     assert(SV_OasisRelayTouch(player,socket) && !oq_relays[0].worker);
     clock_ms+=4000;
     assert(SV_OasisRelayTouch(player,cell) && oq_relays[0].hold.active);
+    assert(strstr(oq_link_reminder(0),"Stay on"));
+    assert(oq_relays[0].hold.active);
     player->v.origin[0]=220;
     oq_relay_frame();
     assert(!oq_relays[0].hold.active && !oq_relays[0].worker);
@@ -90,12 +98,19 @@ int main(int argc,char **argv)
         if(i<120) assert(!oq_relays[0].worker);
     }
     assert(SV_OasisRelayTouch(player,gate));
+    assert(strstr(oq_link_reminder(0),"Saving"));
     confirm(2);
+    assert(strstr(oq_link_reminder(0),"3/8"));
     assert(SV_OasisRelayTouch(player,socket));
+    assert(strstr(oq_link_reminder(0),"Saving"));
     confirm(3);
+    assert(strstr(oq_link_reminder(0),"4/8"));
     assert(SV_OasisRelayTouch(player,gate));
     assert(SV_OasisRelayTouch(player,gate));
+    assert(strstr(oq_link_reminder(0),"Saving"));
     confirm(4);
+    assert(strstr(oq_link_reminder(0),"5/8"));
+    assert(strstr(oq_link_reminder(0),"Delta Labs"));
     assert(!SV_OasisRelayTouch(player,gate));
     svs.maxclients=2;
     assert(SV_OasisRelayTouch(player,gate));

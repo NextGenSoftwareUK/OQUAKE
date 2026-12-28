@@ -565,7 +565,7 @@ void SV_OasisLink (void)
 	long long now = (long long)time (NULL);
 	if (seat->avatar[0])
 	{
-		SV_ClientPrintf ("Our World linked for this connection.\n");
+		SV_ClientPrintf ("%s\n", oq_link_reminder ((int)(host_client - svs.clients)));
 		return;
 	}
 	if (seat->code[0] && now - seat->issued_print < 5)
@@ -577,7 +577,7 @@ void SV_OasisLink (void)
 	}
 	seat->issued_print = now;
 	SV_ClientPrintf (
-		"Our World > Sprints > Link Game\n%.5s-%.5s-%.5s-%.5s\nPrivate code. Never share it.\n", seat->code, seat->code + 5, seat->code + 10, seat->code + 15);
+		"%s\n%.5s-%.5s-%.5s-%.5s\nPrivate code. Never share it.\n", oq_link_route (), seat->code, seat->code + 5, seat->code + 10, seat->code + 15);
 }
 
 static int SV_OasisResult (int slot, const char *avatar, const char *message)

@@ -113,21 +113,40 @@ static int oq_relay_map (void)
 	return map && *map && !strcmp (map, sv.name);
 }
 
+static const char *oq_link_route (void)
+{
+	return oq_relay_map () ? "Our World > The Story\nNext Steps > Link Game" : "Our World > Sprints > Link Game";
+}
+
 static const char *oq_relay_goal (int progress)
 {
 	switch (progress)
 	{
 	case 1:
-		return "Stand on the central platform.\nUse the low walls for cover.";
+		return "Chapter 1  2/8\nStand on the central platform.\nUse the low walls for cover.";
 	case 2:
-		return "Fit the cell into the glowing socket\non the wall beside the arch.";
+		return "Chapter 1  3/8\nFit the cell into the glowing socket\non the wall beside the arch.";
 	case 3:
-		return "Power restored! Walk through the arch.";
+		return "Chapter 1  4/8\nPower restored! Walk through the arch.";
 	case 4:
-		return "Signal saved. Walk through the arch.";
+		return "Chapter 1  5/8  -  Signal saved!\nWalk through the arch.\nNext: ODOOM > Delta Labs > Blue Door.";
 	default:
 		return "Gold door unconfirmed.\nCheck your phone and reconnect.";
 	}
+}
+
+/* Read only this connection's confirmed progress. Do not issue another code,
+ * reset the defence clock or resubmit a pending checkpoint. */
+static const char *oq_link_reminder (int slot)
+{
+	if (!oq_relay_map () || slot != 0)
+		return "Our World linked for this connection.";
+	const oq_relay *relay = &oq_relays[slot];
+	if (relay->worker)
+		return "Saving signal. Wait for confirmation.";
+	if (relay->hold.active)
+		return "Defend the cell. Stay on the platform.";
+	return oq_relay_goal (svs.clients[slot].oasis_seat.progress);
 }
 
 /* Suppress the ordinary trigger until an exact saved receipt authorizes exit. */
