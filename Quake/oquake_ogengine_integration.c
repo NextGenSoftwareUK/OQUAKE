@@ -5311,6 +5311,13 @@ static void OQ_HubBridgeFrame (void)
 	if (!game_paused && sv.active && cls.signon == SIGNONS && !g_hub_pending_spawn)
 	{
 		edict_t *player = EDICT_NUM (1);
+        static double next_visit;
+        if (!cls.demoplayback && player->v.health > 0 && g_quest_tracker_id[0] && realtime >= next_visit)
+        {
+            next_visit = realtime + 0.1;
+            ogengine_quest_position (g_quest_tracker_id, "OQUAKE", cl.mapname,
+                player->v.origin[0], player->v.origin[1], player->v.origin[2]);
+        }
 		ogengine_hub_position ("OQuake", cl.mapname, player->v.origin[0], player->v.origin[1]);
 	}
 	int flags = ogengine_hub_frame ("OQuake", cl.mapname, game_paused ? 1 : 0, &hub);

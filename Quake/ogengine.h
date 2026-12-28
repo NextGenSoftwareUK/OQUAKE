@@ -362,6 +362,7 @@ extern "C"
 	int ogengine_hub_is_hidden (const char *avatar_id);
 
 	void ogengine_hub_position(const char* game_id, const char* current_map, float x, float y);
+void ogengine_quest_position(const char* quest_id, const char* game_id, const char* map, float x, float y, float z);
 
 /** Result of ogengine_hub_frame. */
 	typedef struct
