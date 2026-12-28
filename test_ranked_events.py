@@ -8,6 +8,7 @@ import tempfile
 q = Path(__file__).resolve().parent / "Quake"
 host = (q / "host.c").read_text()
 logic = host[host.index("void SV_OasisEndRound(void)"):host.index("void SV_OasisLink(void)")]
+notice = host[host.index("static int SV_OasisResult("):host.index("static void SV_OasisSeats(void)")]
 fixture = r"""
 #include <assert.h>
 #define MAX_SCOREBOARD 16
@@ -29,7 +30,11 @@ static edict_t entities[MAX_EDICTS];
 #define PR_GetString(x) (x)
 #define oq_relay_reset(x) ((void)0)
 #define Con_Printf(x) fputs(x,stderr)
-""" + logic + r"""
+static client_t *host_client;
+static int notices[16];
+static char last[128];
+#define SV_ClientPrintf(fmt,text) (notices[host_client-svs.clients]++,strcpy(last,text))
+""" + logic + notice + r"""
 int main(void)
 {
     cls.state=ca_dedicated;
@@ -74,6 +79,52 @@ int main(void)
     assert(oq_ranked.used==1 && oq_ranked.count==1);
     SV_OasisEndRound();
     assert(!oq_ranked.used);
+    const char *dir=getenv("OASIS_RANKED_ROUNDS");
+    int64_t now=oq_now_ms();
+    host_client=&svs.clients[2];
+    oq_poll_results(dir,now,SV_OasisResult);
+    assert(host_client==&svs.clients[2] && notices[0]==0 && notices[1]==2 && !notices[2]);
+    assert(strstr(last,"submitted"));
+    oq_poll_results(dir,now+2100,SV_OasisResult);
+    assert(notices[1]==2);
+    // Simulate worker receipts without moving the actual interop inputs.
+    for(int i=0;i<2;i++) {
+        char path[4096];
+        snprintf(path,sizeof path,"%s/%s.round.%s",dir,oq_results[i].match,i?"invalid":"saved");
+        FILE *f=fopen(path,"wbx");
+        assert(f);
+        fclose(f);
+        if(!i) {
+            svs.clients[0].active=1;
+            strcpy(svs.clients[0].oasis_seat.avatar,"17a2154a-9bf2-4cf4-a758-15312018a44e");
+        }
+        oq_poll_results(dir,now+4200+i*2100,SV_OasisResult);
+        assert(strstr(last,i?"rejected":"saved!") && notices[1]==3+i);
+        assert(!notices[0] && !notices[2] && host_client==&svs.clients[2]);
+        assert(remove(path)==0);
+    }
+    oq_poll_results(dir,now+100000,SV_OasisResult);
+    assert(notices[1]==4);
+    oq_result *pending=&oq_results[0];
+    memset(pending,0,sizeof(*pending));
+    strcpy(pending->match,"old");
+    strcpy(pending->avatars[0],svs.clients[0].oasis_seat.avatar);
+    strcpy(pending->avatars[1],svs.clients[1].oasis_seat.avatar);
+    oq_forget_slot(0);
+    oq_poll_results(dir,now+100001,SV_OasisResult);
+    assert(!notices[0] && notices[1]==5 && strstr(last,"later"));
+    memset(pending,0,sizeof(*pending));
+    strcpy(pending->match,"transition");
+    pending->outcome=1;
+    pending->queued=now;
+    strcpy(pending->avatars[0],svs.clients[0].oasis_seat.avatar);
+    strcpy(pending->avatars[1],svs.clients[1].oasis_seat.avatar);
+    svs.clients[0].spawned=0;
+    oq_poll_results(dir,now,SV_OasisResult);
+    assert(!notices[0] && notices[1]==6);
+    svs.clients[0].spawned=1;
+    oq_poll_results(dir,now+2100,SV_OasisResult);
+    assert(notices[0]==1 && notices[1]==6 && strstr(last,"saved!"));
     return 0;
 }
 """
@@ -84,4 +135,7 @@ with tempfile.TemporaryDirectory() as folder:
     subprocess.run([*sys.argv[2:], "-std=gnu11", "-I", str(q), str(src), "-o", str(exe)]
                    + (["-lbcrypt"] if os.name == "nt" else []), check=True)
     subprocess.run([str(exe)], env=dict(os.environ, OASIS_RANKED_ROUNDS=folder), check=True)
+    if sys.argv[1] == "--native-only":
+        print("Native round and receipt checks passed")
+        sys.exit(0)
     subprocess.run(["dotnet", sys.argv[1], folder, "--quake"], check=True)

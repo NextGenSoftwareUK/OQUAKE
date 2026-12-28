@@ -555,11 +555,25 @@ void SV_OasisLink(void)
         seat->code,seat->code+5,seat->code+10,seat->code+15);
 }
 
+static int SV_OasisResult(int slot,const char *avatar,const char *message)
+{
+    if(slot<0 || slot>=svs.maxclients) return 1;
+    client_t *p=&svs.clients[slot];
+    if(!p->active || !p->netconnection || strcmp(p->oasis_seat.avatar,avatar)) return 1;
+    if(!p->spawned) return 0; /* Still loading the next map. */
+    client_t *previous=host_client;
+    host_client=p;
+    SV_ClientPrintf("%s\n",message);
+    host_client=previous;
+    return 1;
+}
+
 static void SV_OasisSeats(void)
 {
     if(cls.state!=ca_dedicated) return;
     const char *root=getenv("OASIS_RANKED_ROUNDS");
     if(!root) return;
+    oq_poll_results(root,oq_now_ms(),SV_OasisResult);
     long long now=(long long)time(NULL);
     for(int i=0;i<svs.maxclients;i++)
     {
@@ -589,6 +603,7 @@ void SV_DropClient (qboolean crash)
     if(host_client->oasis_seat.avatar[0] && oq_ranked.used &&
         !oq_close_round(getenv("OASIS_RANKED_ROUNDS"),oq_now_ms()))
         Con_Printf("Ranked round pending: check private storage.\n");
+    oq_forget_slot((int)(host_client-svs.clients));
     oq_relay_reset((int)(host_client-svs.clients));
     oq_seat_clear(getenv("OASIS_RANKED_ROUNDS"),&host_client->oasis_seat);
 	int		  saveSelf;

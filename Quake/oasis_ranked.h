@@ -52,6 +52,72 @@ static int oq_id(char id[37])
     return 1;
 }
 
+/* Keep only notification state here. The worker owns every published round. */
+typedef struct {
+    char match[37], avatars[MAX_SCOREBOARD][37];
+    int64_t queued, next;
+    int announced, outcome;
+} oq_result;
+#define OQ_RESULT_SLOTS 16
+static oq_result oq_results[OQ_RESULT_SLOTS];
+static unsigned oq_next_result;
+
+static void oq_watch_round(const oq_ranked_round *r,int64_t now)
+{
+    oq_result *result=&oq_results[oq_next_result++ % OQ_RESULT_SLOTS];
+    memset(result,0,sizeof(*result));
+    strcpy(result->match,r->match);
+    result->queued=now;
+    for(int i=0;i<MAX_SCOREBOARD;i++)
+        if(r->map[i]>=0 && r->map[i]<r->count)
+            strcpy(result->avatars[i],r->players[r->map[i]]);
+}
+
+static void oq_forget_slot(int slot)
+{
+    if(slot<0 || slot>=MAX_SCOREBOARD) return;
+    for(int i=0;i<OQ_RESULT_SLOTS;i++) oq_results[i].avatars[slot][0]=0;
+}
+
+static void oq_poll_results(const char *dir,int64_t now,
+    int (*notify)(int,const char *,const char *))
+{
+    if(!dir || !*dir || now<=0) return;
+    for(int i=0;i<OQ_RESULT_SLOTS;i++) {
+        oq_result *result=&oq_results[i];
+        if(!result->match[0] || (now>=result->queued && now<result->next)) continue;
+        result->next=now+2000;
+        const char *message=NULL;
+        int done=result->outcome;
+        for(int bad=0;!done && bad<2;bad++) {
+            char path[4096];
+            int n=snprintf(path,sizeof path,"%s/%s.round.%s",dir,result->match,bad?"invalid":"saved");
+            if(n<0 || (size_t)n>=sizeof path) break;
+            FILE *f=fopen(path,"rb");
+            if(!f) continue;
+            fclose(f);
+            done=result->outcome=bad+1;
+            break;
+        }
+        if(done) message=done==2?"Ranked round rejected. Ask the host for help.":"Round saved! Check Sprints for results.";
+        if(!done && (now<result->queued || now-result->queued>=90000)) {
+            message="Results pending. Check Sprints later.";
+            done=1;
+        }
+        if(!message && !result->announced) message="Ranked round submitted. Waiting for results.";
+        int waiting=0;
+        if(message) {
+            for(int slot=0;slot<MAX_SCOREBOARD;slot++) {
+                if(!result->avatars[slot][0]) continue;
+                if(!notify(slot,result->avatars[slot],message)) waiting=1;
+                else if(done) result->avatars[slot][0]=0;
+            }
+            result->announced=1;
+        }
+        if(done && (!waiting || now<result->queued || now-result->queued>=90000)) result->match[0]=0;
+    }
+}
+
 static int oq_close_round(const char *dir,int64_t now)
 {
     oq_ranked_round *r=&oq_ranked;
@@ -63,6 +129,7 @@ static int oq_close_round(const char *dir,int64_t now)
     }
     ow_round round={OW_OQUAKE,r->match,1,0,r->start,r->end,r->seats,(size_t)r->count,r->deaths,r->used};
     if(!ow_queue_round(dir,&round)) return 0;
+    oq_watch_round(r,now);
     r->used=0;
     r->count=r->closed=0;
     return 1;
@@ -88,8 +155,8 @@ static int oq_roster(const char *dir,int64_t now,int slots,const char **players,
     if(r->count==count && !changed) return 1;
     if(!oq_close_round(dir,now) || !oq_id(r->match)) return 0;
     r->start=now;
+    for(int i=0;i<MAX_SCOREBOARD;i++) r->map[i]=-1;
     for(int i=0;i<slots;i++) {
-        r->map[i]=-1;
         if(!players[i]) continue;
         int index=r->count++;
         r->map[i]=index;
