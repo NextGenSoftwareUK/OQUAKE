@@ -5955,6 +5955,7 @@ void OQuake_STAR_Console_f (void)
 							 : !strcmp (option, "quarterly")							? 19
 							 : !strcmp (option, "annual")								? 20
 							 : !strcmp (option, "ongoing")								? 21
+							 : !strcmp (option, "leaders")								? 22
 							 : (!strcmp (option, "phone") || !strcmp (option, "radio")) ? 16
 							 : !strcmp (option, "sprint")								? 5
 							 : !strcmp (option, "monsters")								? 8
@@ -5965,10 +5966,11 @@ void OQuake_STAR_Console_f (void)
 			action = 10;
 		if (action >= 5 && action <= 9 && argc == 4 && !strcmp (Cmd_Argv (3), "clan"))
 			action += 6; /* Read the clan board without changing enrolment. */
-		if (!action || (action < 10 && argc > 3))
+		if (!action || ((action < 10 || action == 22) && argc > 3))
 		{
-			Con_Printf ("Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|off] (append clan to a score "
-						"view). Quote names with spaces.\n");
+			Con_Printf (
+				"Use star cup [join|clan <name>|league|sprint|monsters|pvp|phone|weekly|monthly|quarterly|annual|ongoing|leaders|off] (append clan to a score "
+				"view). Quote names with spaces.\n");
 			return;
 		}
 		if (action != 3 && !g_star_beamed_in)
@@ -7032,6 +7034,8 @@ void OQuake_STAR_DrawInventoryOverlay (cb_context_t *cbx)
 																	 : 0;
 			if (action == 1)
 				adventure_period = 0;
+			if (!action && input && OQ_KeyPressed (K_DOWNARROW))
+				action = 22;
 			if (!action && input && OQ_KeyPressed (K_UPARROW))
 				action = 16;
 			if (!action && input)
