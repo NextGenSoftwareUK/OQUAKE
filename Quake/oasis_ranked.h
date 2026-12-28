@@ -56,7 +56,8 @@ static int oq_id(char id[37])
 typedef struct {
     char match[37], avatars[MAX_SCOREBOARD][37];
     int64_t queued, next;
-    int announced, outcome;
+    unsigned char announced[MAX_SCOREBOARD];
+    int outcome;
 } oq_result;
 #define OQ_RESULT_SLOTS 16
 static oq_result oq_results[OQ_RESULT_SLOTS];
@@ -104,15 +105,15 @@ static void oq_poll_results(const char *dir,int64_t now,
             message="Results pending. Check Sprints later.";
             done=1;
         }
-        if(!message && !result->announced) message="Ranked round submitted. Waiting for results.";
+        if(!message) message="Ranked round submitted. Waiting for results.";
         int waiting=0;
-        if(message) {
-            for(int slot=0;slot<MAX_SCOREBOARD;slot++) {
-                if(!result->avatars[slot][0]) continue;
-                if(!notify(slot,result->avatars[slot],message)) waiting=1;
-                else if(done) result->avatars[slot][0]=0;
-            }
-            result->announced=1;
+        for(int slot=0;slot<MAX_SCOREBOARD;slot++) {
+            // Each player finishes loading independently. A receipt supersedes
+            // an undelivered submission notice and must still reach every seat.
+            if(!result->avatars[slot][0] || (!done && result->announced[slot])) continue;
+            if(!notify(slot,result->avatars[slot],message)) waiting=1;
+            else if(done) result->avatars[slot][0]=0;
+            else result->announced[slot]=1;
         }
         if(done && (!waiting || now<result->queued || now-result->queued>=90000)) result->match[0]=0;
     }

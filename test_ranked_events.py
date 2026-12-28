@@ -140,6 +140,41 @@ int main(int argc,char **argv)
     svs.clients[0].spawned=1;
     oq_poll_results(dir,now+2100,SV_OasisResult);
     assert(notices[0]==1 && notices[1]==6 && strstr(last,"saved!"));
+    // The map changes before the worker has finished. One player loads late.
+    memset(pending,0,sizeof(*pending));
+    strcpy(pending->match,"slow-worker");
+    pending->queued=now;
+    strcpy(pending->avatars[0],svs.clients[0].oasis_seat.avatar);
+    strcpy(pending->avatars[1],svs.clients[1].oasis_seat.avatar);
+    svs.clients[0].spawned=0;
+    oq_poll_results(dir,now,SV_OasisResult);
+    assert(notices[0]==1 && notices[1]==7 && strstr(last,"submitted"));
+    svs.clients[0].spawned=1;
+    oq_poll_results(dir,now+2100,SV_OasisResult);
+    assert(notices[0]==2 && notices[1]==7 && strstr(last,"submitted"));
+    oq_poll_results(dir,now+4200,SV_OasisResult);
+    assert(notices[0]==2 && notices[1]==7);
+    pending->outcome=1;
+    oq_poll_results(dir,now+6300,SV_OasisResult);
+    oq_poll_results(dir,now+8400,SV_OasisResult);
+    assert(notices[0]==3 && notices[1]==8 && strstr(last,"saved!"));
+    assert(!notices[2] && host_client==&svs.clients[2]);
+    // If the worker wins the race, skip the stale notice. A replacement
+    // player must never receive either message for the old occupant.
+    memset(pending,0,sizeof(*pending));
+    strcpy(pending->match,"fast-worker");
+    pending->queued=now;
+    strcpy(pending->avatars[0],svs.clients[0].oasis_seat.avatar);
+    strcpy(pending->avatars[1],svs.clients[1].oasis_seat.avatar);
+    svs.clients[0].spawned=svs.clients[1].spawned=0;
+    oq_poll_results(dir,now,SV_OasisResult);
+    assert(notices[0]==3 && notices[1]==8);
+    pending->outcome=2;
+    svs.clients[0].spawned=svs.clients[1].spawned=1;
+    strcpy(svs.clients[1].oasis_seat.avatar,svs.clients[0].oasis_seat.avatar);
+    oq_poll_results(dir,now+2100,SV_OasisResult);
+    assert(notices[0]==4 && notices[1]==8 && strstr(last,"rejected"));
+    assert(!pending->match[0] && host_client==&svs.clients[2]);
     return 0;
 }
 """
