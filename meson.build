@@ -218,7 +218,13 @@ endif
 # OQuake: compile the checked-in OGEngine integration and its QuakeC bridge.
 if import('fs').exists(join_paths(meson.source_root(), 'Quake', 'oquake_ogengine_integration.c'))
     srcs += ['Quake/oquake_ogengine_integration.c', 'Quake/pr_ext_oquake.c']
-    deps += cc.find_library('ogengine', dirs: join_paths(meson.source_root(), 'Quake'), required: true)
+    engine_dir = join_paths(meson.source_root(), 'Quake')
+    if host_machine.system() == 'linux'
+        # NativeAOT has no SONAME. Linking an absolute path embeds the build directory.
+        deps += declare_dependency(link_args: ['-L' + engine_dir, '-logengine', '-Wl,-rpath,$ORIGIN'])
+    else
+        deps += cc.find_library('ogengine', dirs: engine_dir, required: true)
+    endif
     cflags += ['-DOASIS_STAR_API', '-DOASIS_STAR_SYNC_IN_CLIENT']
 endif
 

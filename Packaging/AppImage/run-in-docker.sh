@@ -15,7 +15,8 @@ cd Packaging/AppImage
 rm -rf AppDir
 rm -rf vkquake*
 mkdir "$FOLDER"
-./linuxdeploy-x86_64.AppImage \
+cp ../../Quake/libogengine.so ../../Quake/libe_sqlite3.so ../../build/appimage/
+./linuxdeploy-x86_64.AppImage -l ../../Quake/libe_sqlite3.so -l ../../Quake/libogengine.so \
 	-e ../../build/appimage/vkquake --appdir=AppDir -d ../../Misc/vkquake.desktop \
 	-i ../../Misc/vkQuake_256.png --icon-filename=vkquake --output appimage
 

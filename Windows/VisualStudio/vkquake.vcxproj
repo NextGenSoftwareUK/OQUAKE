@@ -89,7 +89,8 @@
     <PostBuildEvent>
       <Command>copy "$(SolutionDir)\..\codecs\x64\*.dll" "$(TargetDir)"
 copy "$(SolutionDir)\..\SDL2\lib64\*.dll" "$(TargetDir)"
-if exist "$(SolutionDir)\..\..\Quake\ogengine.dll" copy "$(SolutionDir)\..\..\Quake\ogengine.dll" "$(TargetDir)"</Command>
+if exist "$(SolutionDir)\..\..\Quake\ogengine.dll" copy "$(SolutionDir)\..\..\Quake\ogengine.dll" "$(TargetDir)"
+if exist "$(SolutionDir)\..\..\Quake\e_sqlite3.dll" copy "$(SolutionDir)\..\..\Quake\e_sqlite3.dll" "$(TargetDir)"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -128,7 +129,8 @@ if exist "$(SolutionDir)\..\..\Quake\ogengine.dll" copy "$(SolutionDir)\..\..\Qu
     <PostBuildEvent>
       <Command>copy "$(SolutionDir)\..\codecs\x64\*.dll" "$(TargetDir)"
 copy "$(SolutionDir)\..\SDL2\lib64\*.dll" "$(TargetDir)"
-if exist "$(SolutionDir)\..\..\Quake\ogengine.dll" copy "$(SolutionDir)\..\..\Quake\ogengine.dll" "$(TargetDir)"</Command>
+if exist "$(SolutionDir)\..\..\Quake\ogengine.dll" copy "$(SolutionDir)\..\..\Quake\ogengine.dll" "$(TargetDir)"
+if exist "$(SolutionDir)\..\..\Quake\e_sqlite3.dll" copy "$(SolutionDir)\..\..\Quake\e_sqlite3.dll" "$(TargetDir)"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
