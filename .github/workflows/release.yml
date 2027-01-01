@@ -92,11 +92,20 @@ jobs:
             ext=dylib; sqlite=libe_sqlite3.dylib
           fi
           cp "$OGENGINE_NATIVE/ogengine.$ext" "Quake/libogengine.$ext"
+          if [[ "$ext" == dylib ]]; then
+            install_name_tool -id @executable_path/libogengine.dylib Quake/libogengine.dylib
+            codesign --force --sign - Quake/libogengine.dylib
+          fi
           meson setup build --buildtype=release
           ninja -C build
           mkdir -p artifacts/package
           cp build/vkquake "artifacts/package/"
-          cp "$OGENGINE_NATIVE/ogengine.$ext" "$OGENGINE_NATIVE/$sqlite" artifacts/package/
+          cp "Quake/libogengine.$ext" "$OGENGINE_NATIVE/$sqlite" artifacts/package/
+          if [[ "$ext" == so ]]; then
+            ldd artifacts/package/vkquake | grep -F 'libogengine.so => /'
+          else
+            otool -L artifacts/package/vkquake | grep -F '@executable_path/libogengine.dylib'
+          fi
           tar -czf "artifacts/OQUAKE-${{ matrix.platform }}-v${{ inputs.version }}.tar.gz" -C artifacts/package .
       - uses: actions/upload-artifact@v4
         with:

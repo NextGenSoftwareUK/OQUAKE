@@ -20,8 +20,13 @@ jobs:
       run: brew install molten-vk vulkan-headers glslang spirv-tools sdl2 libvorbis flac opus opusfile flac mpg123 meson
     - name: Build vkQuake
       run: meson build --buildtype=${{ matrix.configuration }} && ninja -C build
+    - name: Stage native dependencies
+      run: cp Quake/libogengine.dylib Quake/libe_sqlite3.dylib build/
     - name: Upload vkQuake
       uses: actions/upload-artifact@v4
       with:
         name: vkQuake archive (${{ matrix.configuration }})
-        path: build/vkquake
+        path: |
+          build/vkquake
+          build/libogengine.dylib
+          build/libe_sqlite3.dylib

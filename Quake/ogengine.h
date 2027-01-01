@@ -361,7 +361,10 @@ extern "C"
 	 *  A signal file older than 60 s is treated as stale (hub crash) and returns 0. */
 	int ogengine_hub_is_hidden (const char *avatar_id);
 
-	/** Result of ogengine_hub_frame. */
+	void ogengine_hub_position(const char* game_id, const char* current_map, float x, float y);
+void ogengine_quest_position(const char* quest_id, const char* game_id, const char* map, float x, float y, float z);
+
+/** Result of ogengine_hub_frame. */
 	typedef struct
 	{
 		int32_t pause_change;	/* +1 pause the game now, -1 unpause it now, 0 no change */

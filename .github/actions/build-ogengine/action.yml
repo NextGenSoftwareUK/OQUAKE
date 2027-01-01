@@ -13,7 +13,7 @@ runs:
     - uses: actions/checkout@v4
       with:
         repository: NextGenSoftwareUK/OASIS
-        ref: master
+        ref: Development
         path: oasis
         submodules: recursive
         token: ${{ inputs.token }}
@@ -33,8 +33,12 @@ runs:
         dotnet publish "$project" -c Release -r '${{ inputs.rid }}' --self-contained true -m:1 -p:NoWarn=NU1605
         native="$GITHUB_WORKSPACE/oasis/OASIS Omniverse/OGEngineClient/bin/Release/net10.0/${{ inputs.rid }}/publish"
         case '${{ inputs.rid }}' in
-          win-*) cp "$native/ogengine.lib" "$native/ogengine.dll" Quake/ ;;
-          linux-*) cp "$native/ogengine.so" Quake/libogengine.so ;;
-          osx-*) cp "$native/ogengine.dylib" Quake/libogengine.dylib ;;
+          win-*) cp "$native/ogengine.lib" "$native/ogengine.dll" "$native/e_sqlite3.dll" Quake/ ;;
+          linux-*) cp "$native/ogengine.so" Quake/libogengine.so; cp "$native/libe_sqlite3.so" Quake/ ;;
+          osx-*)
+            cp "$native/ogengine.dylib" Quake/libogengine.dylib
+            cp "$native/libe_sqlite3.dylib" Quake/
+            install_name_tool -id @executable_path/libogengine.dylib Quake/libogengine.dylib
+            codesign --force --sign - Quake/libogengine.dylib ;;
           *) echo 'Unsupported native target' >&2; exit 1 ;;
         esac

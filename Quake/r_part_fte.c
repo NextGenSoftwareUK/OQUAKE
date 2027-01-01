@@ -161,7 +161,6 @@ entity_t *CL_EntityNum (int num);
 static int pe_default = P_INVALID;
 static int pe_size2 = P_INVALID;
 static int pe_size3 = P_INVALID;
-static int pe_defaulttrail = P_INVALID;
 
 #define SINTABLE_ENTRIES 128
 static float psintable[SINTABLE_ENTRIES];
@@ -3188,7 +3187,6 @@ void PScript_Shutdown (void)
 	pe_default = P_INVALID;
 	pe_size2 = P_INVALID;
 	pe_size3 = P_INVALID;
-	pe_defaulttrail = P_INVALID;
 
 	while (loadedconfigs)
 	{
@@ -6085,7 +6083,7 @@ static void PScript_DrawParticleTypes (cb_context_t *cbx, float pframetime)
 		pe_default = PScript_FindParticleType ("PE_DEFAULT");
 		pe_size2 = PScript_FindParticleType ("PE_SIZE2");
 		pe_size3 = PScript_FindParticleType ("PE_SIZE3");
-		pe_defaulttrail = PScript_FindParticleType ("PE_DEFAULTTRAIL");
+		(void)PScript_FindParticleType ("PE_DEFAULTTRAIL");
 
 		for (j = 0; j < numparticletypes; j++)
 		{
